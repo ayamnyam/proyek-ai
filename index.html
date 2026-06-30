@@ -1,0 +1,812 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mood Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Parisienne&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f8ecf0;
+      --surface: #ffffff;
+      --surface-soft: #f5e6ea;
+      --text: #3d2f36;
+      --muted: #8f6e78;
+      --accent: #d8a7b1;
+      --accent-dark: #b56b7b;
+      --green: #b8d9b1;
+      --green-dark: #7ea06f;
+      --border: rgba(150, 106, 117, 0.16);
+      --shadow: 0 22px 50px rgba(118, 86, 96, 0.09);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100%;
+      font-family: 'Inter', system-ui, sans-serif;
+      background: radial-gradient(circle at top, rgba(255,255,255,0.96), var(--bg) 45%);
+      color: var(--text);
+      padding: 28px;
+    }
+
+    .page { max-width: 1320px; margin: 0 auto; position: relative; }
+
+    .decorations {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .decorations span {
+      position: absolute;
+      opacity: 0.18;
+      font-size: 3rem;
+      transform-origin: center;
+    }
+
+    .decorations .d1 { top: 8%; left: 6%; transform: rotate(-18deg); }
+    .decorations .d2 { top: 12%; right: 10%; transform: rotate(14deg); font-size: 2.7rem; }
+    .decorations .d3 { bottom: 16%; left: 8%; transform: rotate(8deg); font-size: 3.2rem; }
+    .decorations .d4 { bottom: 12%; right: 20%; transform: rotate(-12deg); font-size: 2.5rem; }
+    .decorations .d5 { top: 50%; left: 2%; transform: rotate(6deg); font-size: 2.4rem; }
+    .decorations .d6 { top: 44%; right: 8%; transform: rotate(10deg); font-size: 2.2rem; }
+
+    .app-header {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 18px;
+      padding: 26px 34px;
+      border-radius: 32px;
+      background: rgba(255,255,255,0.92);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      margin-bottom: 24px;
+    }
+
+    .month-picker {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .month-picker label { color: var(--muted); font-size: 0.95rem; }
+    .month-picker select {
+      padding: 14px 16px;
+      border-radius: 18px;
+      border: 1px solid rgba(166, 119, 132, 0.35);
+      background: #fff;
+      font-size: 1rem;
+      color: var(--text);
+      outline: none;
+    }
+
+    .title-block { text-align: center; }
+    .title-block h1 {
+      margin: 0;
+      font-family: 'Parisienne', cursive;
+      font-size: clamp(3rem, 4.5vw, 5rem);
+      color: var(--accent-dark);
+      letter-spacing: 0.04em;
+      text-shadow: 0 6px 24px rgba(216,167,177,0.24);
+    }
+    .title-block p { margin: 10px auto 0; color: var(--muted); font-size: 1rem; font-style: italic; }
+
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1.6fr) 320px;
+      gap: 24px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .panel,
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+    }
+
+    .panel { padding: 24px; }
+    h2 { margin-top: 0; margin-bottom: 18px; font-size: 1.2rem; }
+
+    .summary-panel { display: grid; gap: 18px; }
+    .summary-card { padding: 20px; display: grid; gap: 10px; min-height: 110px; }
+    .summary-card .label { font-size: 0.95rem; color: var(--muted); }
+    .summary-card strong { font-size: 1.4rem; line-height: 1.1; }
+
+    .chart-panel { display: grid; gap: 20px; padding: 28px; }
+    .chart-header { display: flex; justify-content: space-between; gap: 14px; align-items: flex-end; }
+    .chart-header p { margin: 0; color: var(--muted); }
+
+    .chart-box {
+      position: relative;
+      background: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(246,235,239,0.96));
+      border: 1px solid rgba(214,166,177,0.24);
+      border-radius: 28px;
+      padding: 22px;
+      min-height: 360px;
+      overflow: hidden;
+    }
+
+    .chart-grid {
+      position: absolute;
+      inset: 22px;
+      display: grid;
+      grid-template-rows: repeat(5, 1fr);
+      pointer-events: none;
+    }
+    .chart-grid span { border-top: 1px dashed rgba(150,106,117,0.18); }
+
+    .chart-svg { width: 100%; height: 100%; }
+
+    .mood-summary { display: grid; gap: 18px; }
+    .mood-card { padding: 18px 20px; display: grid; gap: 12px; }
+    .mood-title { display: flex; align-items: center; gap: 12px; font-weight: 600; }
+    .mood-title .emoji { font-size: 1.4rem; }
+    .progress-bar { width: 100%; height: 14px; border-radius: 999px; background: #f6e8eb; overflow: hidden; }
+    .progress-bar > div { height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--accent), var(--green-dark)); }
+    .progress-meta { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.95rem; }
+
+    .input-panel { display: grid; gap: 18px; }
+    .input-block { display: grid; gap: 16px; padding: 22px; border-radius: 26px; background: var(--surface-soft); }
+    .input-block label { display: block; color: var(--accent-dark); font-weight: 600; margin-bottom: 6px; }
+    .input-block select,
+    .input-block textarea { width: 100%; border: 1px solid rgba(166,119,132,0.3); border-radius: 18px; padding: 14px 16px; font-size: 1rem; color: var(--text); background: #fff; }
+    .input-block textarea { min-height: 120px; resize: vertical; }
+    .mood-options { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+    .mood-options label { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 14px 10px; border-radius: 18px; border: 1px solid rgba(166,119,132,0.25); background: #fff; cursor: pointer; transition: transform 0.15s ease, border-color 0.2s ease; }
+    .mood-options label:hover { transform: translateY(-1px); border-color: rgba(182,106,122,0.45); }
+    .mood-options input { accent-color: var(--accent-dark); }
+    .input-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .button-primary { padding: 14px 24px; border: none; border-radius: 20px; background: linear-gradient(135deg, var(--accent), var(--green-dark)); color: #fff; font-weight: 700; cursor: pointer; }
+    .input-note { color: var(--green-dark); font-size: 0.95rem; }
+
+    .tracker-panel { grid-column: 1 / -1; overflow-x: auto; }
+    .tracker-table { width: 100%; border-collapse: collapse; min-width: 900px; }
+    .tracker-table th, .tracker-table td { padding: 12px 10px; border-bottom: 1px solid rgba(157,119,131,0.12); text-align: center; font-size: 0.92rem; }
+    .tracker-table thead th { position: sticky; top: 0; background: rgba(255,255,255,0.95); backdrop-filter: blur(6px); color: var(--muted); }
+    .tracker-table td.status { padding: 0; cursor: pointer; transition: background-color 0.2s ease; }
+    .tracker-table td.status:hover { background: rgba(216,167,177,0.14); }
+    .tracker-table .dot { width: 16px; height: 16px; border-radius: 50%; margin: 8px auto; background: #f2d6dd; opacity: 0.35; transition: opacity 0.2s ease, transform 0.2s ease; }
+    .tracker-table .dot.active { opacity: 1; transform: scale(1.06); background: linear-gradient(135deg, var(--accent), var(--green)); box-shadow: 0 0 0 4px rgba(190,142,154,0.16); }
+    .tracker-table td.percent { font-weight: 600; color: var(--accent-dark); }
+
+    .affirmation-card { padding: 20px; border-radius: 24px; background: linear-gradient(135deg, rgba(224,179,188,0.18), rgba(190,216,184,0.14)); display: grid; gap: 14px; }
+    .affirmation-card p { margin: 0; color: var(--accent-dark); font-weight: 600; }
+    .affirmation-card ul { margin: 0; padding-left: 18px; display: grid; gap: 8px; color: var(--muted); }
+    .affirmation-card li { line-height: 1.55; }
+
+    .weekly-chart { display: grid; gap: 14px; }
+    .weekly-bar { display: grid; grid-template-columns: 80px 1fr 50px; gap: 10px; align-items: center; }
+    .weekly-bar-label { color: var(--muted); font-size: 0.95rem; }
+    .weekly-bar-track { height: 14px; border-radius: 999px; background: #f4e6eb; overflow: hidden; }
+    .weekly-bar-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, #d8a7b1, #8cb483); }
+
+    .reflection-grid { display: grid; gap: 18px; grid-column: 1 / -1; }
+    .reflection-card { padding: 20px; border-radius: 24px; background: var(--surface-soft); }
+    .reflection-card h3 { margin: 0 0 10px; font-size: 1rem; color: var(--accent-dark); }
+    .reflection-card textarea { width: 100%; min-height: 120px; }
+
+    .weekly-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 18px; grid-column: 1 / -1; }
+    .weekly-card { padding: 18px 20px; display: grid; gap: 10px; }
+    .weekly-card h4 { margin: 0; font-size: 1rem; }
+    .weekly-card p { margin: 0; color: var(--muted); line-height: 1.45; }
+    .weekly-percent { color: var(--accent-dark); font-weight: 700; }
+
+    /* Garden styles */
+    .garden { display: grid; gap: 12px; margin-top: 14px; }
+    .garden-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 8px; }
+    .segment { background: linear-gradient(180deg,#f7f3f4,#f0e9eb); border: 1px solid rgba(150,106,117,0.06); border-radius: 10px; padding: 8px; min-height: 84px; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; }
+    .segment .label { font-size: 0.75rem; color:var(--muted); margin-bottom:6px; }
+    .segment-plot { width:100%; display:flex; flex-wrap:wrap; gap:6px; justify-content:center; align-items:flex-end; min-height:48px; }
+    .segment-progress { height:6px; width:100%; border-radius:6px; background:#f4e6eb; margin-top:8px; overflow:hidden; }
+    .segment-progress > i { display:block; height:100%; background:linear-gradient(90deg,#d8a7b1,#8cb483); width:0%; }
+
+    .flower { width:28px; height:60px; display:flex; align-items:flex-end; justify-content:center; position:relative; }
+    .stem { width:4px; background:#7ea06f; border-radius:3px; transform-origin:bottom; }
+    .leaf { position:absolute; left:6px; bottom:18px; width:10px; height:6px; background:#7ea06f; transform: rotate(-30deg); border-radius:6px 6px 6px 6px; opacity:0.9; }
+    .bloom { width:18px; height:18px; border-radius:50%; background:#d8a7b1; display:block; margin-bottom:6px; box-shadow:0 6px 12px rgba(0,0,0,0.06); }
+    .sprout { width:10px; height:12px; background:#b8d9b1; border-radius:6px; margin-bottom:6px; }
+
+    /* Bloom animation states */
+    .stem { transition: height 560ms cubic-bezier(.2,.9,.3,1); height: 20px; }
+    .bloom { transform: scale(0); opacity: 0; transition: transform 520ms cubic-bezier(.2,.9,.3,1), opacity 380ms ease; }
+    .bloom.show { transform: scale(1); opacity: 1; }
+    .sprout { transform: scaleY(0); transform-origin: bottom; transition: transform 420ms ease; }
+    .sprout.show { transform: scaleY(1); }
+
+    /* Premium bloom petals */
+    .bloom { position: relative; width: 44px; height: 44px; display:block; margin-bottom:10px; }
+    .bloom .petal { position: absolute; left:50%; top:50%; transform-origin: 50% 90%; border-radius: 50% 50% 40% 40%; box-shadow: 0 6px 18px rgba(0,0,0,0.08); }
+    .bloom .petal.inner { width:22px; height:34px; margin-left:-11px; margin-top:-26px; }
+    .bloom .petal.outer { width:32px; height:44px; margin-left:-16px; margin-top:-36px; }
+    .bloom .petal { opacity:0; transform: scale(0.72) translateY(8px) rotate(0deg); transition: transform 520ms cubic-bezier(.2,.9,.3,1), opacity 420ms ease; }
+    .bloom.show .petal { opacity:1; transform: scale(1) translateY(0) rotate(0deg); }
+    .bloom .center { position:absolute; left:50%; top:50%; width:14px; height:14px; margin-left:-7px; margin-top:-7px; border-radius:50%; background: radial-gradient(circle at 35% 30%, #fff6c9 0%, #ffd54a 28%, #f5b800 60%); box-shadow: 0 6px 14px rgba(0,0,0,0.12); display:flex; align-items:center; justify-content:center; }
+    .bloom .stamen { position:absolute; width:2px; height:8px; background: #f2d26b; opacity:0.98; border-radius:2px; transform-origin:bottom center; }
+    .bloom .highlight { position:absolute; width:70%; height:70%; left:15%; top:6%; border-radius:50%; pointer-events:none; mix-blend-mode:screen; background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.65), rgba(255,255,255,0) 42%); opacity:0.9; }
+    .bloom .petal.shadow { filter: drop-shadow(0 8px 14px rgba(156,98,110,0.14)); }
+
+    @media (max-width: 1180px) { .dashboard-grid { grid-template-columns: 1fr; } .tracker-panel, .weekly-panel { grid-column: 1; } }
+    @media (max-width: 760px) { body { padding: 16px; } .app-header { grid-template-columns: 1fr; text-align: center; } .app-header::before, .app-header::after { display: none; } .chart-box, .panel { padding: 20px; } }
+  </style>
+</head>
+<body>
+  <div class="decorations" aria-hidden="true">
+    <span class="d1">🌹</span>
+    <span class="d2">🌸</span>
+    <span class="d3">🌺</span>
+    <span class="d4">🌼</span>
+    <span class="d5">🌿</span>
+    <span class="d6">🌷</span>
+  </div>
+
+  <div class="page">
+    <header class="app-header">
+      <div class="month-picker">
+        <label for="month-select">Pilih Bulan</label>
+        <select id="month-select" aria-label="Pilih bulan">
+          <option>Januari 2026</option>
+          <option>Februari 2026</option>
+          <option>Maret 2026</option>
+          <option>April 2026</option>
+          <option>Mei 2026</option>
+          <option>Juni 2026</option>
+          <option>Juli 2026</option>
+          <option>Agustus 2026</option>
+          <option>September 2026</option>
+          <option>Oktober 2026</option>
+          <option>November 2026</option>
+          <option>Desember 2026</option>
+        </select>
+      </div>
+      <div class="title-block">
+        <h1>MOOD TRACKER</h1>
+        <p>Kenali perasaanmu, rawat dirimu setiap hari.</p>
+      </div>
+      <div aria-hidden="true"></div>
+    </header>
+
+    <div class="dashboard-grid">
+      <section class="summary-panel panel">
+        <h2>Ringkasan Bulanan</h2>
+        <article class="summary-card"><span class="label">Total Hari Dilacak</span><strong id="tracked-days">0 dari 31 hari</strong></article>
+        <article class="summary-card"><span class="label">Mood Terbanyak</span><strong id="top-mood">-</strong></article>
+        <article class="summary-card"><span class="label">Hari Terbaik</span><strong id="best-day">-</strong></article>
+        <article class="summary-card"><span class="label">Hari Tersulit</span><strong id="hardest-day">-</strong></article>
+        <article class="summary-card"><span class="label">Catatan Bulanan</span><strong id="notes-count">0 catatan</strong></article>
+      </section>
+
+      <section class="chart-panel panel">
+        <div class="chart-header">
+          <div><h2>Grafik Mood Bulanan</h2><p>Setiap mood harian dihitung dalam diagram garis yang mudah dibaca.</p></div>
+          <div><p><strong>Tanggal</strong> <span id="chart-range">1–31</span></p><p><strong>Mood</strong> 0% — 100%</p></div>
+        </div>
+        <div class="chart-box">
+          <div class="chart-grid"><span></span><span></span><span></span><span></span><span></span></div>
+          <svg class="chart-svg" viewBox="0 0 100 80" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="lineGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#d8a7b1" />
+                <stop offset="100%" stop-color="#8cb483" />
+              </linearGradient>
+            </defs>
+            <path id="mood-line" d="" fill="none" stroke="url(#lineGradient)" stroke-width="2.8" stroke-linecap="round" />
+            <g id="chart-points"></g>
+          </svg>
+        </div>
+      </section>
+
+      <section class="mood-summary panel">
+        <h2>Ringkasan Mood</h2>
+        <article class="mood-card"><div class="mood-title"><span class="emoji">😊</span><span>Bahagia</span></div><div class="progress-bar"><div id="bar-happy" style="width: 0%"></div></div><div class="progress-meta"><span>Bahagia</span><span id="percent-happy">0%</span></div></article>
+        <article class="mood-card"><div class="mood-title"><span class="emoji">😌</span><span>Tenang</span></div><div class="progress-bar"><div id="bar-calm" style="width: 0%"></div></div><div class="progress-meta"><span>Tenang</span><span id="percent-calm">0%</span></div></article>
+        <article class="mood-card"><div class="mood-title"><span class="emoji">😐</span><span>Biasa Saja</span></div><div class="progress-bar"><div id="bar-neutral" style="width: 0%"></div></div><div class="progress-meta"><span>Biasa Saja</span><span id="percent-neutral">0%</span></div></article>
+        <article class="mood-card"><div class="mood-title"><span class="emoji">😔</span><span>Sedih</span></div><div class="progress-bar"><div id="bar-sad" style="width: 0%"></div></div><div class="progress-meta"><span>Sedih</span><span id="percent-sad">0%</span></div></article>
+        <article class="mood-card"><div class="mood-title"><span class="emoji">😭</span><span>Sangat Sedih</span></div><div class="progress-bar"><div id="bar-very-sad" style="width: 0%"></div></div><div class="progress-meta"><span>Sangat Sedih</span><span id="percent-very-sad">0%</span></div></article>
+      </section>
+    </div>
+
+    <section class="panel input-panel">
+      <h2>Taman Bunga</h2>
+      <div class="input-block">
+        <div>
+          <label for="day-select">Pilih Tanggal</label>
+          <select id="day-select"></select>
+        </div>
+        <div>
+          <label for="mood-picker">Pilih Mood (Klik bunga)</label>
+          <div id="mood-picker" style="display:flex;gap:8px;margin-top:8px;">
+            <button class="button-primary" data-mood="0">😊</button>
+            <button class="button-primary" data-mood="1">😌</button>
+            <button class="button-primary" data-mood="2">😐</button>
+            <button class="button-primary" data-mood="3">😔</button>
+            <button class="button-primary" data-mood="4">😭</button>
+          </div>
+        </div>
+        <div class="input-actions">
+          <button id="save-mood" class="button-primary">Simpan Mood</button>
+          <div class="input-note"><span id="save-message"></span></div>
+        </div>
+
+        <div class="garden" aria-hidden="false">
+          <label style="color:var(--muted);">Taman Tahunan</label>
+          <div class="garden-grid" id="garden-grid"></div>
+          <div style="margin-top:10px;">
+            <label style="color:var(--muted);">Taman Bulan (detail)</label>
+            <div id="selected-month-bed" style="margin-top:8px;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="affirmation-panel panel">
+      <h2>Affirmasi & Saran</h2>
+      <div class="affirmation-card">
+        <p id="affirmation-message">Isi mood harianmu untuk mendapatkan dukungan positif dan saran rileksasi.</p>
+        <ul id="affirmation-suggestions"></ul>
+      </div>
+    </section>
+
+    <section class="weekly-diagram panel">
+      <h2>Diagram Mood Mingguan</h2>
+      <div class="weekly-chart" id="weekly-chart"></div>
+    </section>
+
+    <section class="tracker-panel panel">
+      <h2>Tracker Harian</h2>
+      <div style="overflow-x:auto;">
+        <table class="tracker-table">
+          <thead id="tracker-head"></thead>
+          <tbody id="tracker-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="reflection-grid panel">
+      <article class="reflection-card"><h3>Apa yang telah aku capai hari ini?</h3><textarea id="reflection-achieved" placeholder="Tulis pencapaian hari ini..."></textarea></article>
+      <article class="reflection-card"><h3>Apa yang patut aku syukuri hari ini?</h3><textarea id="reflection-grateful" placeholder="Tulis hal yang membuatmu bersyukur..."></textarea></article>
+      <article class="reflection-card"><h3>Apa yang perlu diperbaiki ke depannya?</h3><textarea id="reflection-improve" placeholder="Tulis ide perbaikan hari ini..."></textarea></article>
+    </section>
+
+    <section class="weekly-panel panel">
+      <article class="weekly-card"><h4>Minggu 1</h4><p id="week1-range">(1–4 Mei)</p><p id="week1-mood">-</p><p class="weekly-percent" id="week1-percent">0%</p></article>
+      <article class="weekly-card"><h4>Minggu 2</h4><p id="week2-range">(5–11 Mei)</p><p id="week2-mood">-</p><p class="weekly-percent" id="week2-percent">0%</p></article>
+      <article class="weekly-card"><h4>Minggu 3</h4><p id="week3-range">(12–18 Mei)</p><p id="week3-mood">-</p><p class="weekly-percent" id="week3-percent">0%</p></article>
+      <article class="weekly-card"><h4>Minggu 4</h4><p id="week4-range">(19–25 Mei)</p><p id="week4-mood">-</p><p class="weekly-percent" id="week4-percent">0%</p></article>
+      <article class="weekly-card"><h4>Minggu 5</h4><p id="week5-range">(26–31 Mei)</p><p id="week5-mood">-</p><p class="weekly-percent" id="week5-percent">0%</p></article>
+    </section>
+  </div>
+
+  <script>
+    const moodLabels = ['Bahagia', 'Tenang', 'Biasa Saja', 'Sedih', 'Sangat Sedih'];
+    const moodIcons = ['😊', '😌', '😐', '😔', '😭'];
+    const moodWeights = [5, 4, 3, 2, 1];
+    const thresholdNegative = 45;
+
+    const months = {
+      'Januari 2026': { days: Array(31).fill(null), reflections: { achieved: '', grateful: '', improve: '' } },
+      'Februari 2026': { days: Array(28).fill(null), reflections: { achieved: '', grateful: '', improve: '' } },
+      'Maret 2026': { days: Array(31).fill(null), reflections: { achieved: '', grateful: '', improve: '' } },
+      'April 2026': { days: Array(30).fill(null), reflections: { achieved: '', grateful: '', improve: '' } },
+      'Mei 2026': { days: Array(31).fill(null), reflections: { achieved: '', grateful: '', improve: '' } },
+      'Juni 2026': { days: Array(30).fill(null), reflections: { achieved: '', grateful: '', improve: '' } },
+      'Juli 2026': { days: Array(31).fill(null), reflections: { achieved: '', grateful: '', improve: '' } },
+      'Agustus 2026': { days: Array(31).fill(null), reflections: { achieved: '', grateful: '', improve: '' } },
+      'September 2026': { days: Array(30).fill(null), reflections: { achieved: '', grateful: '', improve: '' } },
+      'Oktober 2026': { days: Array(31).fill(null), reflections: { achieved: '', grateful: '', improve: '' } },
+      'November 2026': { days: Array(30).fill(null), reflections: { achieved: '', grateful: '', improve: '' } },
+      'Desember 2026': { days: Array(31).fill(null), reflections: { achieved: '', grateful: '', improve: '' } }
+    };
+
+    // growth mapping: higher mood -> faster / fuller growth
+    const growthMap = [1.0, 0.85, 0.65, 0.4, 0.2];
+
+    let selectedMood = 0;
+
+    function createFlowerElement(mood) {
+      const wrap = document.createElement('div');
+      wrap.className = 'flower';
+      const stem = document.createElement('div'); stem.className = 'stem';
+      const leaf = document.createElement('div'); leaf.className = 'leaf';
+      const growth = (mood === null || mood === undefined) ? 0 : growthMap[mood];
+
+      // container for blossom
+      const bloom = document.createElement('div');
+      if (!growth) {
+        bloom.className = 'sprout';
+        stem.style.height = '8px';
+      } else {
+        bloom.className = 'bloom';
+        stem.style.height = '8px';
+        const petalsOuter = Math.round(8 + growth * 6); // 8..14
+        const petalsInner = Math.round(petalsOuter * 0.6);
+
+        // color palette for petals (soft blush to rose)
+        const baseA = ['#ffe9eb','#fff1e6','#f9f3ea','#f0f6f2','#f6eef8'][mood] || '#fff1f3';
+        const baseB = ['#f6bfc9','#ffd0b3','#d7e6c8','#c9e1f0','#e8d0f0'][mood] || '#f2a6b8';
+        const edge = ['#d66b80','#f08a4a','#9fbf7a','#6fa6d1','#b07dbf'][mood] || '#c86b80';
+
+        // create outer petals
+        for (let i=0;i<petalsOuter;i++) {
+          const p = document.createElement('div');
+          p.className = 'petal outer';
+          const angle = (360 / petalsOuter) * i;
+          const offset = 10 + growth * 8;
+          // gradient from center to edge
+          p.style.background = `radial-gradient(circle at 35% 30%, ${baseA} 0%, ${baseB} 48%, ${edge} 100%)`;
+          p.style.width = '32px'; p.style.height = '44px';
+          p.style.marginLeft = '-16px'; p.style.marginTop = '-36px';
+          p.style.transform = `rotate(${angle}deg) translateY(10px) scale(0.72)`;
+          p.dataset.final = `rotate(${angle}deg) translateY(-${offset}px) scale(1)`;
+          bloom.appendChild(p);
+        }
+
+        // inner petals for fullness
+        for (let j=0;j<petalsInner;j++) {
+          const q = document.createElement('div');
+          q.className = 'petal inner shadow';
+          const angle = (360 / petalsInner) * j + (360 / petalsOuter) / 2;
+          const offset2 = 6 + growth * 6;
+          q.style.background = `radial-gradient(circle at 35% 30%, ${baseA} 0%, ${baseB} 46%, ${edge} 92%)`;
+          q.style.width = '22px'; q.style.height = '34px';
+          q.style.marginLeft = '-11px'; q.style.marginTop = '-26px';
+          q.style.transform = `rotate(${angle}deg) translateY(8px) scale(0.78)`;
+          q.dataset.final = `rotate(${angle}deg) translateY(-${offset2}px) scale(1)`;
+          bloom.appendChild(q);
+        }
+
+        // center with stamens
+        const center = document.createElement('div'); center.className = 'center';
+        const highlight = document.createElement('div'); highlight.className = 'highlight';
+        center.appendChild(highlight);
+        const stamenCount = 6;
+        for (let s=0;s<stamenCount;s++) {
+          const st = document.createElement('div'); st.className = 'stamen';
+          const a = (360 / stamenCount) * s;
+          st.style.transform = `rotate(${a}deg) translateY(-6px)`;
+          st.style.left = '50%'; st.style.top = '50%'; st.style.marginLeft = '-1px'; st.style.marginTop = '-2px';
+          center.appendChild(st);
+        }
+        bloom.appendChild(center);
+      }
+
+      wrap.appendChild(stem);
+      wrap.appendChild(leaf);
+      wrap.appendChild(bloom);
+
+      // animate into full bloom
+      requestAnimationFrame(()=>{
+        if (bloom.classList.contains('bloom')) {
+          // grow stem
+          const stemH = Math.round(18 + growth * 40);
+          stem.style.height = `${stemH}px`;
+          // animate petals to final positions
+          const petals = bloom.querySelectorAll('.petal');
+          petals.forEach(p => {
+            const final = p.dataset.final || '';
+            // small delay per petal for layered effect
+            const delay = Math.random() * 180;
+            setTimeout(()=>{
+              p.style.transition = 'transform 520ms cubic-bezier(.2,.9,.3,1), opacity 420ms ease';
+              p.style.transform = final;
+              p.style.opacity = 1;
+            }, delay);
+          });
+          // show center
+          const center = bloom.querySelector('.center'); if (center) center.style.transform = 'scale(1)';
+          bloom.classList.add('show');
+        } else if (bloom.classList.contains('sprout')) {
+          bloom.classList.add('show');
+        }
+      });
+
+      return wrap;
+    }
+
+    function renderGarden(selectedMonth) {
+      // overall yearly garden segments
+      const grid = document.getElementById('garden-grid');
+      grid.innerHTML = '';
+      Object.keys(months).forEach((mName, idx) => {
+        const seg = document.createElement('div'); seg.className = 'segment';
+        const label = document.createElement('div'); label.className = 'label'; label.textContent = mName.split(' ')[0];
+        const plot = document.createElement('div'); plot.className = 'segment-plot';
+        // compute month progress
+        const days = months[mName].days;
+        const counts = getCounts(days);
+        const totalUnits = counts.reduce((sum,cnt,mi)=> sum + cnt * growthMap[mi], 0);
+        const maxUnits = days.length * 1.0; // each day max 1 unit
+        const percent = Math.round((totalUnits / maxUnits) * 100);
+        // show small sprouts depending on percent
+        const sproutCount = Math.min(6, Math.round((percent / 100) * 6));
+        for (let i=0;i<sproutCount;i++) {
+          const s = document.createElement('div'); s.className = 'sprout'; plot.appendChild(s);
+        }
+        const progress = document.createElement('div'); progress.className = 'segment-progress';
+        const bar = document.createElement('i'); bar.style.width = `${Math.min(100,percent)}%`;
+        progress.appendChild(bar);
+        seg.appendChild(label);
+        seg.appendChild(plot);
+        seg.appendChild(progress);
+        grid.appendChild(seg);
+      });
+
+      // render selected month bed with per-day flowers
+      const bed = document.getElementById('selected-month-bed');
+      bed.innerHTML = '';
+      const days = months[selectedMonth].days;
+      const bedGrid = document.createElement('div'); bedGrid.style.display = 'flex'; bedGrid.style.flexWrap='wrap'; bedGrid.style.gap='6px';
+      days.forEach((mood, idx) => {
+        const fwrap = document.createElement('div'); fwrap.style.width='36px'; fwrap.style.height='72px'; fwrap.style.display='flex'; fwrap.style.alignItems='flex-end'; fwrap.style.justifyContent='center';
+        const flower = createFlowerElement(mood);
+        fwrap.appendChild(flower);
+        // clicking a flower sets the day and opens mood picker
+        fwrap.addEventListener('click', ()=> {
+          document.getElementById('day-select').value = idx+1;
+        });
+        bedGrid.appendChild(fwrap);
+      });
+      bed.appendChild(bedGrid);
+    }
+
+    function getMonthDays(month) {
+      return months[month].days;
+    }
+
+    function getCounts(days) {
+      const counts = [0, 0, 0, 0, 0];
+      days.forEach(mood => { if (mood !== null && mood !== undefined) counts[mood]++; });
+      return counts;
+    }
+
+    function formatPercent(value) {
+      return `${Math.round(value)}%`;
+    }
+
+    function getTopMood(counts) {
+      const total = counts.reduce((a,b)=>a+b,0);
+      if (!total) return '-';
+      const index = counts.indexOf(Math.max(...counts));
+      return `${moodLabels[index]} ${formatPercent((counts[index]/total)*100)}`;
+    }
+
+    function getBestHardest(days) {
+      const tracked = days
+        .map((mood, i) => ({ mood, day: i+1 }))
+        .filter(item => item.mood !== null && item.mood !== undefined);
+      if (!tracked.length) return { best: '-', hardest: '-' };
+      const sortedBest = [...tracked].sort((a,b)=> moodWeights[b.mood]-moodWeights[a.mood] || a.day-b.day);
+      const sortedHard = [...tracked].sort((a,b)=> moodWeights[a.mood]-moodWeights[b.mood] || a.day-b.day);
+      const monthName = document.getElementById('month-select').value.split(' ')[0];
+      return { best: `${sortedBest[0].day} ${monthName}`, hardest: `${sortedHard[0].day} ${monthName}` };
+    }
+
+    function updateSummary(month, latestMood = null) {
+      const days = getMonthDays(month);
+      const counts = getCounts(days);
+      const tracked = counts.reduce((sum, v)=>sum+v,0);
+      document.getElementById('tracked-days').textContent = `${tracked} dari ${days.length} hari`;
+      document.getElementById('top-mood').textContent = getTopMood(counts);
+      const bestHard = getBestHardest(days);
+      document.getElementById('best-day').textContent = bestHard.best;
+      document.getElementById('hardest-day').textContent = bestHard.hardest;
+      document.getElementById('notes-count').textContent = `${getReflectionCount(month)} catatan`;
+
+      const percents = counts.map(count => tracked ? (count / tracked) * 100 : 0);
+      ['happy','calm','neutral','sad','very-sad'].forEach((id, idx)=>{
+        document.getElementById(`bar-${id}`).style.width = `${percents[idx]}%`;
+        document.getElementById(`percent-${id}`).textContent = formatPercent(percents[idx] || 0);
+      });
+
+      updateAffirmation(month, percents, tracked, latestMood);
+    }
+
+    function updateAffirmation(month, percents, tracked, latestMood = null) {
+      const message = document.getElementById('affirmation-message');
+      const list = document.getElementById('affirmation-suggestions');
+      list.innerHTML = '';
+      if (!tracked) {
+        message.textContent = 'Isi mood harianmu untuk mendapatkan afirmasi positif dan saran aktivitas self-care.';
+        return;
+      }
+
+      const affirmations = {
+        0: {
+          message: 'Kamu terlihat ceria hari ini. Pertahankan energi positif dengan merayakan hal-hal kecil.',
+          suggestions: ['Syukuri momen menyenangkan yang membuatmu tersenyum.', 'Bagikan kebahagiaan dengan orang terdekat.', 'Terus lakukan hal yang membuatmu nyaman.', 'Tetap istirahat secukupnya agar mood bahagia bertahan.']
+        },
+        1: {
+          message: 'Ketenanganmu hari ini berharga. Jaga ritme dengan kegiatan yang menenangkan.',
+          suggestions: ['Tarik napas dalam-dalam saat merasa lelah.', 'Nikmati teh hangat sambil menikmati suasana tenang.', 'Luangkan waktu sejenak untuk meditasi ringan.', 'Tuliskan hal kecil yang membuatmu merasa nyaman.']
+        },
+        2: {
+          message: 'Kondisimu stabil dan seimbang. Ajak diri untuk tetap konsisten merawat mood.',
+          suggestions: ['Coba atur jadwal ringan untuk menjaga ritme harian.', 'Istirahat singkat jika merasa lelah tengah hari.', 'Berikan pujian pada dirimu sendiri atas usaha yang sudah dilakukan.', 'Terus cermati apa yang membuat hari ini terasa baik.']
+        },
+        3: {
+          message: 'Sedih kadang datang. Berikan diri ruang dan perhatian penuh saat butuh istirahat.',
+          suggestions: ['Berjalan ringan di luar untuk mendapatkan udara segar.', 'Tuliskan perasaanmu agar lebih lega.', 'Istirahat sejenak dan lakukan hal yang lembut untuk diri sendiri.', 'Hubungi teman atau keluarga yang bisa mendengarkanmu.']
+        },
+        4: {
+          message: 'Kamu sedang mengalami beban emosional. Jangan ragu untuk memberi diri waktu dan kebaikan ekstra.',
+          suggestions: ['Istirahat lebih panjang untuk meredakan ketegangan.', 'Coba aktivitas sederhana seperti menggambar atau mendengarkan musik.', 'Berikan afirmasi positif untuk diri sendiri secara perlahan.', 'Jika perlu, ceritakan perasaanmu kepada orang terpercaya.']
+        }
+      };
+
+      const primaryMood = latestMood !== null ? latestMood : percents.indexOf(Math.max(...percents));
+      const selected = affirmations[primaryMood] || affirmations[2];
+      message.textContent = selected.message;
+      selected.suggestions.forEach(text => {
+        const li = document.createElement('li'); li.textContent = text; list.appendChild(li);
+      });
+    }
+
+    function updateChart(month) {
+      const days = getMonthDays(month);
+      const svgPoints = document.getElementById('chart-points');
+      const line = document.getElementById('mood-line');
+      const range = document.getElementById('chart-range');
+      svgPoints.innerHTML = '';
+      range.textContent = `1–${days.length}`;
+      const stepX = days.length > 1 ? 90 / (days.length - 1) : 0;
+      const moodToY = mood => 70 - (mood / 4) * 60;
+      const points = [];
+      days.forEach((mood, idx) => {
+        const x = 5 + stepX * idx;
+        const y = mood === null ? 74 : moodToY(mood);
+        points.push(`${idx === 0 ? 'M' : 'L'}${x.toFixed(2)},${y.toFixed(2)}`);
+        if (mood !== null) {
+          const circle = document.createElementNS('http://www.w3.org/2000/svg','circle');
+          circle.setAttribute('cx', x.toFixed(2));
+          circle.setAttribute('cy', y.toFixed(2));
+          circle.setAttribute('r', '2.5');
+          circle.setAttribute('fill', '#fff');
+          circle.setAttribute('stroke', '#d8a7b1');
+          circle.setAttribute('stroke-width', '1.2');
+          svgPoints.appendChild(circle);
+          const text = document.createElementNS('http://www.w3.org/2000/svg','text');
+          text.setAttribute('x', x.toFixed(2));
+          text.setAttribute('y', (y + 6).toFixed(2));
+          text.setAttribute('font-size', '5.8');
+          text.setAttribute('text-anchor', 'middle');
+          text.textContent = moodIcons[mood];
+          svgPoints.appendChild(text);
+        }
+      });
+      line.setAttribute('d', points.join(' '));
+    }
+
+    function updateTracker(month) {
+      const days = getMonthDays(month);
+      const head = document.getElementById('tracker-head');
+      const body = document.getElementById('tracker-body');
+      head.innerHTML = '';
+      body.innerHTML = '';
+      const header = document.createElement('tr');
+      const first = document.createElement('th'); first.textContent = 'Mood'; header.appendChild(first);
+      days.forEach((_, idx) => { const th = document.createElement('th'); th.textContent = idx+1; header.appendChild(th); });
+      const last = document.createElement('th'); last.textContent = 'Persen'; header.appendChild(last);
+      head.appendChild(header);
+      const counts = getCounts(days);
+      const total = counts.reduce((a,b)=>a+b,0);
+      moodLabels.forEach((label, moodIdx) => {
+        const row = document.createElement('tr');
+        const name = document.createElement('td'); name.textContent = label; row.appendChild(name);
+        days.forEach((mood, idx) => {
+          const cell = document.createElement('td'); cell.className = 'status';
+          const dot = document.createElement('div'); dot.className = 'dot';
+          if (mood === moodIdx) dot.classList.add('active');
+          cell.appendChild(dot);
+          cell.addEventListener('click', () => { selectMood(day = idx+1, moodIdx); });
+          row.appendChild(cell);
+        });
+        const percentCell = document.createElement('td'); percentCell.className = 'percent'; percentCell.textContent = total ? formatPercent((counts[moodIdx]/total)*100) : '0%';
+        row.appendChild(percentCell);
+        body.appendChild(row);
+      });
+    }
+
+    function updateWeeklyDiagram(month) {
+      const days = getMonthDays(month);
+      const chart = document.getElementById('weekly-chart');
+      chart.innerHTML = '';
+      const monthName = month.split(' ')[0];
+      const weeks = [ [1,4], [5,11], [12,18], [19,25], [26,days.length] ];
+      weeks.forEach((range, idx) => {
+        const slice = days.slice(range[0]-1, range[1]);
+        const counts = getCounts(slice);
+        const tracked = slice.filter(v=>v!==null).length;
+        const dominant = tracked ? moodLabels[counts.indexOf(Math.max(...counts))] : 'Belum ada data';
+        const percent = tracked ? Math.round((Math.max(...counts)/tracked)*100) : 0;
+        const bar = document.createElement('div'); bar.className = 'weekly-bar';
+        const label = document.createElement('div'); label.className = 'weekly-bar-label'; label.textContent = `Minggu ${idx+1}`;
+        const track = document.createElement('div'); track.className = 'weekly-bar-track';
+        const fill = document.createElement('div'); fill.className = 'weekly-bar-fill'; fill.style.width = `${percent}%`;
+        track.appendChild(fill);
+        const value = document.createElement('div'); value.textContent = `${percent}%`;
+        bar.append(label, track, value);
+        chart.appendChild(bar);
+        document.getElementById(`week${idx+1}-range`).textContent = `(${range[0]}–${range[1]} ${monthName})`;
+        document.getElementById(`week${idx+1}-mood`).textContent = dominant;
+        document.getElementById(`week${idx+1}-percent`).textContent = `${percent}%`;
+      });
+    }
+
+    function getReflectionCount(month) {
+      const reflections = months[month].reflections;
+      return ['achieved','grateful','improve'].reduce((count,key)=> count + (reflections[key].trim() ? 1 : 0), 0);
+    }
+
+    function saveMood() {
+      const day = Number(document.getElementById('day-select').value) - 1;
+      const mood = Number(selectedMood);
+      const month = document.getElementById('month-select').value;
+      months[month].days[day] = mood;
+      applyMonth(month, mood);
+      showMessage(`Mood tanggal ${day+1} berhasil disimpan.`);
+    }
+
+    function selectMood(day, mood) {
+      document.getElementById('day-select').value = day;
+      // set mood-picker state
+      selectedMood = mood;
+      const moodButtonsLocal = document.querySelectorAll('#mood-picker button');
+      moodButtonsLocal.forEach(b=> b.style.outline = b.dataset.mood == mood ? '3px solid rgba(165,102,114,0.22)' : '');
+      saveMood();
+    }
+
+    function showMessage(text) {
+      const msg = document.getElementById('save-message');
+      msg.textContent = text;
+      setTimeout(() => { if (msg.textContent === text) msg.textContent = ''; }, 3200);
+    }
+
+    function applyMonth(month, latestMood = null) {
+      const days = getMonthDays(month);
+      const daySelect = document.getElementById('day-select');
+      daySelect.innerHTML = '';
+      days.forEach((_, idx) => { const option=document.createElement('option'); option.value = idx+1; option.textContent = idx+1; daySelect.appendChild(option); });
+      updateSummary(month, latestMood);
+      updateChart(month);
+      updateTracker(month);
+      updateWeeklyDiagram(month);
+      const reflections = months[month].reflections;
+      document.getElementById('reflection-achieved').value = reflections.achieved;
+      document.getElementById('reflection-grateful').value = reflections.grateful;
+      document.getElementById('reflection-improve').value = reflections.improve;
+      // update garden visuals
+      if (typeof renderGarden === 'function') renderGarden(month);
+    }
+
+    document.getElementById('month-select').addEventListener('change', e => applyMonth(e.target.value));
+    document.getElementById('save-mood').addEventListener('click', saveMood);
+    // mood-picker buttons
+    const moodButtons = document.querySelectorAll('#mood-picker button');
+    moodButtons.forEach(b=>{
+      b.addEventListener('click', (e)=>{
+        moodButtons.forEach(x=> x.style.outline='');
+        b.style.outline = '3px solid rgba(165,102,114,0.22)';
+        selectedMood = Number(b.dataset.mood);
+      });
+    });
+    ['reflection-achieved','reflection-grateful','reflection-improve'].forEach(id => {
+      document.getElementById(id).addEventListener('input', (e)=>{
+        const month = document.getElementById('month-select').value;
+        months[month].reflections[id.replace('reflection-','')] = e.target.value;
+        document.getElementById('notes-count').textContent = `${getReflectionCount(month)} catatan`;
+      });
+    });
+
+    applyMonth(document.getElementById('month-select').value);
+  </script>
+</body>
+</html>
